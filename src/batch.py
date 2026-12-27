@@ -1,4 +1,3 @@
-
 """Batch-process document images and record per-image timings."""
 
 import argparse
@@ -17,15 +16,25 @@ SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg"}
 def process_batch(input_dir, output_dir, csv_path, use_scratch=False):
     input_dir = Path(input_dir)
     output_dir = Path(output_dir)
+    csv_path = Path(csv_path)
 
+    # Validate input directory
+    if not input_dir.is_dir():
+        raise FileNotFoundError(
+            f"Input directory not found: {input_dir}"
+        )
+
+    # Create output directories
     output_dir.mkdir(parents=True, exist_ok=True)
-    Path(csv_path).parent.mkdir(parents=True, exist_ok=True)
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
 
+    # Find supported image files
     images = sorted(
         p for p in input_dir.iterdir()
         if p.is_file()
         and p.suffix.lower() in SUPPORTED_EXTENSIONS
-        and p.stem.startswith("img_")
+        # Skip the synthetic generator's ground-truth images; keep real photos.
+        and not p.name.startswith(("clean_", "bin_"))
     )
 
     if not images:
@@ -34,6 +43,7 @@ def process_batch(input_dir, output_dir, csv_path, use_scratch=False):
 
     records = []
 
+    # Process each image
     for image_path in images:
         start = time.perf_counter()
 
@@ -75,6 +85,7 @@ def process_batch(input_dir, output_dir, csv_path, use_scratch=False):
 
             print(f"Failed {image_path.name}: {error}")
 
+    # Write timing report
     with open(csv_path, "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(
             file,
@@ -86,10 +97,15 @@ def process_batch(input_dir, output_dir, csv_path, use_scratch=False):
                 "error"
             ]
         )
+
         writer.writeheader()
         writer.writerows(records)
 
-    successful = sum(r["status"] == "success" for r in records)
+    # Print summary
+    successful = sum(
+        record["status"] == "success"
+        for record in records
+    )
 
     print("\nBatch processing complete.")
     print(f"Total images: {len(records)}")
@@ -103,10 +119,25 @@ def main():
         description="Batch-process document images."
     )
 
-    parser.add_argument("--input", default="data/synthetic")
-    parser.add_argument("--output", default="results/batch")
-    parser.add_argument("--csv", default="results/batch_timings.csv")
-    parser.add_argument("--scratch", action="store_true")
+    parser.add_argument(
+        "--input",
+        default="data/synthetic"
+    )
+
+    parser.add_argument(
+        "--output",
+        default="results/batch"
+    )
+
+    parser.add_argument(
+        "--csv",
+        default="results/batch_timings.csv"
+    )
+
+    parser.add_argument(
+        "--scratch",
+        action="store_true"
+    )
 
     args = parser.parse_args()
 

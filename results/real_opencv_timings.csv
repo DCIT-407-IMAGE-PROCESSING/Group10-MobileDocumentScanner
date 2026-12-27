@@ -1,0 +1,5 @@
+image,status,time_seconds,output,error
+Angled.jpeg,success,0.269783,results\real_opencv\Angled_scan.png,
+clear.jpeg,success,0.124041,results\real_opencv\clear_scan.png,
+cluster.jpeg,success,0.108518,results\real_opencv\cluster_scan.png,
+Shadow.png,success,0.142326,results\real_opencv\Shadow_scan.png,
