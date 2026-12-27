@@ -1,4 +1,3 @@
-
 """Batch-process document images and record per-image timings."""
 
 import argparse
@@ -34,6 +33,8 @@ def process_batch(input_dir, output_dir, csv_path, use_scratch=False):
         p for p in input_dir.iterdir()
         if p.is_file()
         and p.suffix.lower() in SUPPORTED_EXTENSIONS
+        # Skip the synthetic generator's ground-truth images; keep real photos.
+        and not p.name.startswith(("clean_", "bin_"))
     )
 
     if not images:
